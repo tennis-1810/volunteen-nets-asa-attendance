@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Volunteer Attendance - NETS ASA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <style>
+    body {
+      margin:0;
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #418EDE, #E55527);
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      padding:15px;
+      box-sizing:border-box;
+    }
+
+    .card {
+      background:white;
+      padding:25px 20px 30px 20px;
+      border-radius:18px;
+      width:100%;
+      max-width:380px;
+      box-shadow:0 15px 30px rgba(0,0,0,0.2);
+      text-align:center;
+    }
+
+    .logo {
+      display:block;
+      margin:0 auto 18px auto;
+      width:110px;
+      height:auto;
+      filter: drop-shadow(0px 4px 8px rgba(0,0,0,0.2));
+    }
+
+    h2 {
+      color:#418EDE;
+      margin-bottom:20px;
+      font-size:20px;
+      line-height:1.3;
+    }
+
+    input, select {
+      width:100%;
+      padding:12px;
+      margin:8px 0;
+      border-radius:10px;
+      border:1px solid #ddd;
+      font-size:14px;
+      box-sizing:border-box;
+    }
+
+    video {
+      width:100%;
+      border-radius:12px;
+      margin-top:15px;
+      border:3px solid #418EDE;
+    }
+
+    .btn {
+      width:100%;
+      padding:14px;
+      margin-top:12px;
+      border:none;
+      border-radius:10px;
+      font-weight:bold;
+      cursor:pointer;
+      font-size:15px;
+      transition:0.3s;
+    }
+
+    .clockin {
+      background:#418EDE;
+      color:white;
+    }
+
+    .clockin:hover {
+      background:#2f6fb8;
+    }
+
+    .clockout {
+      background:#E55527;
+      color:white;
+    }
+
+    .clockout:hover {
+      background:#c7431b;
+    }
+
+    .footer {
+      margin-top:20px;
+      font-size:12px;
+      color:#888;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <img src="https://i.postimg.cc/wvfp7rfw/Logo-ENG-negro-(1).png" class="logo">
+
+  <h2>Volunteer Attendance</h2>
+
+  <input type="text" id="name" placeholder="Volunteer Name">
+
+  <select id="area">
+    <option>Anantapur</option>
+  </select>
+
+  <!-- Session Dropdown -->
+  <select id="session">
+    <option value="">Select Session</option>
+    <option>Morning</option>
+    <option>Evening</option>
+  </select>
+
+  <video id="video" autoplay playsinline></video>
+
+  <button class="btn clockin" onclick="clock('Clock In')">Clock In</button>
+  <button class="btn clockout" onclick="clock('Clock Out')">Clock Out</button>
+
+  <div class="footer">
+    Volunteer Attendance System
+  </div>
+
+</div>
+
+<script>
+
+// 🔁 REPLACE WITH YOUR DEPLOYED APPS SCRIPT URL
+const scriptURL = "https://script.google.com/macros/s/AKfycbxW-F5MhQx1nJPB2VCswe3ComiRUSvT_iH7VOvRJ5BHExYTkTEjhkhT137kXvuUZR_j_Q/exec";
+
+// Start Camera
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => { document.getElementById('video').srcObject = stream; })
+.catch(() => alert("Camera permission required"));
+
+function getLocation() {
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      pos => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => reject(),
+      { enableHighAccuracy:true }
+    );
+  });
+}
+
+async function clock(type) {
+
+  const name = document.getElementById("name").value;
+  const area = document.getElementById("area").value;
+  const session = document.getElementById("session").value;
+
+  if(!name) { alert("Enter volunteer name"); return; }
+  if(!session) { alert("Select session"); return; }
+
+  let location;
+  try {
+    location = await getLocation();
+  } catch {
+    alert("Location permission required");
+    return;
+  }
+
+  const video = document.getElementById("video");
+  const canvas = document.createElement("canvas");
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const ctx = canvas.getContext("2d");
+
+  ctx.drawImage(video,0,0);
+
+  const now = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+
+  // Watermark background
+  ctx.fillStyle = "rgba(0,0,0,0.6)";
+  ctx.fillRect(0, canvas.height - 160, canvas.width, 160);
+
+  // Watermark text
+  ctx.fillStyle = "white";
+  ctx.font = "24px Arial";
+  ctx.fillText("Volunteer Attendance - NETS ASA", 20, canvas.height - 120);
+  ctx.fillText("Session: " + session, 20, canvas.height - 90);
+  ctx.fillText("Lat: " + location.lat.toFixed(6), 20, canvas.height - 60);
+  ctx.fillText("Lng: " + location.lng.toFixed(6), 20, canvas.height - 30);
+  ctx.fillText("Time: " + now, 20, canvas.height - 5);
+  ctx.fillText("Type: " + type, canvas.width - 200, canvas.height - 5);
+
+  const photo = canvas.toDataURL("image/jpeg", 0.8).split(',')[1];
+
+  fetch(scriptURL,{
+    method:"POST",
+    body: JSON.stringify({
+      name,
+      area,
+      type,
+      session,
+      lat: location.lat,
+      lng: location.lng,
+      photo
+    })
+  })
+  .then(res=>res.text())
+  .then(data=>alert(data))
+  .catch(()=>alert("Error submitting"));
+}
+
+</script>
+
+</body>
+</html>
